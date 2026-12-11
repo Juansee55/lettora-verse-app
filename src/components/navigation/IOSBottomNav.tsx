@@ -1,14 +1,14 @@
 import { useLocation, useNavigate } from "react-router-dom";
-import { Home, Search, BookOpen, MessageCircle, User, Users } from "lucide-react";
+import { House, Compass, UsersRound, LibraryBig, UserRound } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
 
 const navItems = [
-  { path: "/home", icon: Home, label: "Inicio", tour: "nav-home" },
-  { path: "/explore", icon: Search, label: "Explorar", tour: "nav-explore" },
-  { path: "/community", icon: Users, label: "Comunidad", tour: "nav-community" },
-  { path: "/library", icon: BookOpen, label: "Biblioteca", tour: "nav-library" },
-  { path: "/profile", icon: User, label: "Perfil", tour: "nav-profile" },
+  { path: "/home", icon: House, label: "Inicio", tour: "nav-home" },
+  { path: "/explore", icon: Compass, label: "Explorar", tour: "nav-explore" },
+  { path: "/community", icon: UsersRound, label: "Comunidad", tour: "nav-community" },
+  { path: "/library", icon: LibraryBig, label: "Biblioteca", tour: "nav-library" },
+  { path: "/profile", icon: UserRound, label: "Perfil", tour: "nav-profile" },
 ];
 
 const IOSBottomNav = () => {
@@ -16,47 +16,40 @@ const IOSBottomNav = () => {
   const navigate = useNavigate();
 
   return (
-    <nav className="fixed bottom-4 left-4 right-4 z-50 pb-safe">
+    <nav aria-label="Navegación principal" className="fixed bottom-3 left-3 right-3 z-50 pb-safe">
       <motion.div
-        initial={{ y: 60, opacity: 0 }}
+        initial={{ y: 48, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
-        transition={{ type: "spring", stiffness: 260, damping: 24 }}
-        className="liquid-glass-strong liquid-glass rounded-[26px] mx-auto max-w-md overflow-hidden"
+        transition={{ type: "spring", stiffness: 280, damping: 28 }}
+        className="lettora-liquid-nav mx-auto max-w-md rounded-[28px] p-1.5"
       >
-        <div className="flex items-center justify-around h-[60px] px-1.5">
+        <div className="flex h-[62px] items-center justify-around">
           {navItems.map(({ path, icon: Icon, label, tour }) => {
-            const isActive = location.pathname === path;
+            const isActive = location.pathname === path || location.pathname.startsWith(`${path}/`);
             return (
               <motion.button
                 key={path}
+                type="button"
                 data-tour={tour}
+                aria-label={label}
+                aria-current={isActive ? "page" : undefined}
                 onClick={() => navigate(path)}
-                whileTap={{ scale: 0.88 }}
-                transition={{ type: "spring", stiffness: 500, damping: 22 }}
+                whileTap={{ scale: 0.9 }}
+                transition={{ type: "spring", stiffness: 500, damping: 24 }}
                 className={cn(
-                  "flex flex-col items-center justify-center h-full px-3 gap-0.5 relative rounded-2xl select-none",
-                  isActive ? "text-primary" : "text-muted-foreground"
+                  "relative flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-[22px] px-1 text-[10px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary",
+                  isActive ? "text-primary" : "text-muted-foreground hover:text-foreground"
                 )}
               >
-                <div className="relative">
-                  <motion.div
-                    animate={isActive ? { scale: [1, 1.18, 1], rotate: [0, -6, 0] } : { scale: 1 }}
-                    transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-                  >
-                    <Icon className="w-[22px] h-[22px]" strokeWidth={isActive ? 2.6 : 1.8} />
-                  </motion.div>
-                  {isActive && (
-                    <motion.div
-                      layoutId="nav-pill"
-                      className="absolute -inset-3 bg-gradient-to-br from-primary/25 to-primary/10 rounded-2xl -z-10 shadow-[0_4px_16px_hsl(var(--primary)/0.35)]"
-                      transition={{ type: "spring", stiffness: 400, damping: 30 }}
-                    />
-                  )}
-                </div>
-                <span className={cn(
-                  "text-[10px] transition-all mt-0.5",
-                  isActive ? "font-semibold" : "font-medium opacity-70"
-                )}>{label}</span>
+                {isActive && (
+                  <motion.span
+                    layoutId="lettora-ios-nav-active"
+                    className="absolute inset-x-1.5 inset-y-1 rounded-[20px] bg-primary/[0.12] shadow-[inset_0_1px_0_hsl(var(--primary)/0.18),0_3px_12px_hsl(var(--primary)/0.12)]"
+                    transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                  />
+                )}
+                <Icon aria-hidden="true" className="relative z-10 h-[22px] w-[22px]" strokeWidth={isActive ? 2.35 : 1.8} />
+                <span className={cn("relative z-10 leading-none", isActive ? "font-semibold" : "font-medium opacity-80")}>{label}</span>
               </motion.button>
             );
           })}

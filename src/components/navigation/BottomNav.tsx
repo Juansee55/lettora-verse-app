@@ -1,14 +1,14 @@
 import { useLocation, useNavigate } from "react-router-dom";
-import { Home, Search, BookOpen, MessageCircle, User } from "lucide-react";
+import { House, Compass, LibraryBig, MessagesSquare, UserRound } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
 
 const navItems = [
-  { path: "/home", icon: Home, label: "Inicio" },
-  { path: "/explore", icon: Search, label: "Explorar" },
-  { path: "/library", icon: BookOpen, label: "Biblioteca" },
-  { path: "/chats", icon: MessageCircle, label: "Mensajes" },
-  { path: "/profile", icon: User, label: "Perfil" },
+  { path: "/home", icon: House, label: "Inicio" },
+  { path: "/explore", icon: Compass, label: "Explorar" },
+  { path: "/library", icon: LibraryBig, label: "Biblioteca" },
+  { path: "/chats", icon: MessagesSquare, label: "Mensajes" },
+  { path: "/profile", icon: UserRound, label: "Perfil" },
 ];
 
 const BottomNav = () => {
@@ -16,33 +16,36 @@ const BottomNav = () => {
   const navigate = useNavigate();
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-background/70 backdrop-blur-2xl border-t border-border/30 pb-safe">
-      <div className="flex items-center justify-around h-[50px] max-w-lg mx-auto">
-        {navItems.map(({ path, icon: Icon, label }) => {
-          const isActive = location.pathname === path;
-          return (
-            <button
-              key={path}
-              onClick={() => navigate(path)}
-              className={cn(
-                "flex flex-col items-center justify-center flex-1 h-full gap-0.5 transition-colors relative",
-                isActive ? "text-primary" : "text-muted-foreground"
-              )}
-            >
-              <div className="relative">
-                <Icon className="w-[22px] h-[22px]" strokeWidth={isActive ? 2.5 : 2} />
+    <nav aria-label="Navegación principal" className="fixed bottom-3 left-3 right-3 z-50 pb-safe">
+      <div className="lettora-liquid-nav mx-auto max-w-lg rounded-[28px] p-1.5">
+        <div className="flex h-[62px] items-center justify-around">
+          {navItems.map(({ path, icon: Icon, label }) => {
+            const isActive = location.pathname === path || location.pathname.startsWith(`${path}/`);
+            return (
+              <button
+                key={path}
+                type="button"
+                aria-label={label}
+                aria-current={isActive ? "page" : undefined}
+                onClick={() => navigate(path)}
+                className={cn(
+                  "relative flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-[22px] px-1 text-[10px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary",
+                  isActive ? "text-primary" : "text-muted-foreground hover:text-foreground"
+                )}
+              >
                 {isActive && (
-                  <motion.div
-                    layoutId="nav-indicator"
-                    className="absolute -inset-1.5 bg-primary/10 rounded-full -z-10"
-                    transition={{ type: "spring", stiffness: 500, damping: 35 }}
+                  <motion.span
+                    layoutId="lettora-standard-nav-active"
+                    className="absolute inset-x-1.5 inset-y-1 rounded-[20px] bg-primary/[0.12] shadow-[inset_0_1px_0_hsl(var(--primary)/0.18),0_3px_12px_hsl(var(--primary)/0.12)]"
+                    transition={{ type: "spring", stiffness: 420, damping: 32 }}
                   />
                 )}
-              </div>
-              <span className="text-[10px] font-medium">{label}</span>
-            </button>
-          );
-        })}
+                <Icon aria-hidden="true" className="relative z-10 h-[22px] w-[22px]" strokeWidth={isActive ? 2.35 : 1.8} />
+                <span className={cn("relative z-10 leading-none", isActive ? "font-semibold" : "font-medium opacity-80")}>{label}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
     </nav>
   );
