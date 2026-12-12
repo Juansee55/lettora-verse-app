@@ -18,6 +18,8 @@ import {
   Repeat2,
   Flag,
   Trash2,
+  Gift,
+  Check,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -60,6 +62,7 @@ interface Microstory {
 }
 
 const MAX_CHARS = 500;
+const CHRISTMAS_NAME_ITEM_ID = "f7048fd7-c1c5-45eb-97a8-cb74c7d905f8";
 
 const MicrostoriesPage = () => {
   const navigate = useNavigate();
@@ -79,6 +82,9 @@ const MicrostoriesPage = () => {
   const [userReposts, setUserReposts] = useState<Set<string>>(new Set());
   const [reportStory, setReportStory] = useState<Microstory | null>(null);
   const [mentionedUserIds, setMentionedUserIds] = useState<string[]>([]);
+  const [christmasGiftAvailable, setChristmasGiftAvailable] = useState(false);
+  const [christmasGiftClaimed, setChristmasGiftClaimed] = useState(false);
+  const [claimingChristmasGift, setClaimingChristmasGift] = useState(false);
   const nameColors = useNameColors(microstories.map(m => m.author_id));
 
   useEffect(() => {
@@ -92,7 +98,44 @@ const MicrostoriesPage = () => {
     if (user) {
       fetchUserLikes(user.id);
       fetchUserReposts(user.id);
+      const { data: reward, error: rewardError } = await supabase
+        .from("profile_items")
+        .select("id")
+        .eq("id", CHRISTMAS_NAME_ITEM_ID)
+        .maybeSingle();
+      setChristmasGiftAvailable(Boolean(reward && !rewardError));
+      if (reward && !rewardError) {
+        const { data: ownedItem } = await supabase
+          .from("user_items")
+          .select("item_id")
+          .eq("user_id", user.id)
+          .eq("item_id", CHRISTMAS_NAME_ITEM_ID)
+          .maybeSingle();
+        setChristmasGiftClaimed(Boolean(ownedItem));
+      }
+    } else {
+      setChristmasGiftAvailable(false);
     }
+  };
+
+  const claimChristmasName = async () => {
+    if (!currentUser) {
+      navigate("/auth");
+      return;
+    }
+    if (claimingChristmasGift || christmasGiftClaimed) return;
+    setClaimingChristmasGift(true);
+    const { error } = await supabase.from("user_items").upsert(
+      { user_id: currentUser.id, item_id: CHRISTMAS_NAME_ITEM_ID, is_equipped: false },
+      { onConflict: "user_id,item_id", ignoreDuplicates: true },
+    );
+    setClaimingChristmasGift(false);
+    if (error) {
+      toast({ title: "No se pudo reclamar", description: "Inténtalo otra vez.", variant: "destructive" });
+      return;
+    }
+    setChristmasGiftClaimed(true);
+    toast({ title: "¡Regalo reclamado!", description: "El efecto quedó guardado en tu inventario." });
   };
 
   const fetchUserLikes = async (userId: string) => {
@@ -362,6 +405,31 @@ Un microrrelato captura un momento o una emoción en pocas palabras."
       </AnimatePresence>
 
 
+      {christmasGiftAvailable && (
+        <section className="mx-4 mt-3 mb-2 overflow-hidden rounded-2xl border border-red-500/25 bg-gradient-to-r from-red-500/10 via-white/60 to-green-600/10 p-4 shadow-sm dark:via-white/5" aria-label="Regalo navideño">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-red-500/10 text-2xl" aria-hidden="true">🎅</div>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-green-700 dark:text-green-400">
+                <Gift className="h-3.5 w-3.5" /> Regalo navideño
+              </div>
+              <h2 className="mt-0.5 text-[15px] font-semibold">Un trineo para tu nombre</h2>
+              <p className="text-[12px] leading-snug text-muted-foreground">Brillo rojo, verde y blanco con Santa y sus renos. Reclámalo gratis y estará en tu inventario.</p>
+            </div>
+            {christmasGiftClaimed ? (
+              <Button size="sm" variant="outline" className="shrink-0 rounded-xl" onClick={() => navigate("/inventory")}>
+                <Check className="mr-1.5 h-4 w-4" /> Ver inventario
+              </Button>
+            ) : (
+              <Button size="sm" className="shrink-0 rounded-xl bg-red-600 text-white hover:bg-red-700" onClick={claimChristmasName} disabled={claimingChristmasGift}>
+                {claimingChristmasGift ? <span className="animate-spin">✦</span> : <Gift className="mr-1.5 h-4 w-4" />}
+                {claimingChristmasGift ? "Reclamando" : "Reclamar"}
+              </Button>
+            )}
+          </div>
+        </section>
+      )}
+
       {/* Content */}
       <main className="px-4 py-2">
         {activeTab === "top" ? (
@@ -419,7 +487,7 @@ Un microrrelato captura un momento o una emoción en pocas palabras."
                   <div className="flex-1 cursor-pointer" onClick={() => navigate(`/user/${story.author.id}`)}>
                     <p className={`font-medium text-[15px] ${nameColors[story.author_id] || ""}`}>{story.author.display_name || "Usuario"}</p>
                     <p className="text-[12px] text-muted-foreground">
-                      @{story.author.username || "user"} • {formatDate(story.created_at)}
+                      <span className={nameColors[story.author_id] || ""}>@{story.author.username || "user"}</span> • {formatDate(story.created_at)}
                     </p>
                   </div>
                   <DropdownMenu>

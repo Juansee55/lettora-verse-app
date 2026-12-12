@@ -249,7 +249,7 @@ const ProfilePage = () => {
       <header className="ios-header">
         <div className="flex items-center justify-between px-4 h-[52px]">
           <div className="flex items-center gap-1.5">
-            <h1 className="text-[17px] font-semibold" style={{ fontFamily: "'DM Sans', sans-serif" }}>
+            <h1 className={`text-[17px] font-semibold ${equippedItems.nameColor || ""}`} style={{ fontFamily: "'DM Sans', sans-serif" }}>
               @{profile?.username || "usuario"}
             </h1>
             <button

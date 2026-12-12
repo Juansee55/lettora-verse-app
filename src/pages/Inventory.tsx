@@ -164,6 +164,7 @@ const InventoryPage = () => {
             {filtered.map((item, index) => {
               const rarity = rarityColors[item.profile_items.rarity] || rarityColors.common;
               const valentine = isValentine(item.profile_items.css_value);
+              const christmas = item.profile_items.css_value === "christmas-sleigh-name";
 
               return (
                 <motion.div
@@ -174,7 +175,9 @@ const InventoryPage = () => {
                   className={`rounded-2xl border overflow-hidden ${
                     valentine
                       ? "border-rose-300/50 bg-gradient-to-b from-rose-50/50 to-card dark:from-rose-950/20 dark:to-card"
-                      : "border-border/50 bg-card"
+                      : christmas
+                        ? "border-green-500/30 bg-gradient-to-b from-red-500/5 via-card to-green-500/10"
+                        : "border-border/50 bg-card"
                   }`}
                 >
                   {/* Preview */}
@@ -204,6 +207,13 @@ const InventoryPage = () => {
                       <div className="absolute top-2 left-2">
                         <span className="text-[10px] font-bold px-2 py-0.5 rounded-full valentine-gradient text-white">
                           💕 Exclusivo
+                        </span>
+                      </div>
+                    )}
+                    {christmas && (
+                      <div className="absolute top-2 left-2">
+                        <span className="rounded-full bg-green-700 px-2 py-0.5 text-[10px] font-bold text-white">
+                          🎄 Exclusivo
                         </span>
                       </div>
                     )}
