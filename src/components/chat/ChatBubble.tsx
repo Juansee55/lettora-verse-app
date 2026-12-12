@@ -104,7 +104,7 @@ const ChatBubble = ({
       onTouchCancel={handleTouchEnd}
       onContextMenu={handleContextMenu}
     >
-      <div className={`flex w-full items-end gap-1.5 ${isOwn ? "flex-row-reverse justify-end" : "justify-start"}`}>
+      <div className={`flex w-full items-end gap-1.5 ${isOwn ? "justify-end" : "justify-start"}`}>
         <button
           type="button"
           onClick={onAvatarClick}
