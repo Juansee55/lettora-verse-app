@@ -1,12 +1,6 @@
 /* Lettora Service Worker - production only, iframe-safe */
 const CACHE = "lettora-v1";
-const BASE_PATH = "/lettora-verse-app";
-const APP_SHELL = [
-  BASE_PATH + "/",
-  BASE_PATH + "/home",
-  BASE_PATH + "/manifest.json",
-  BASE_PATH + "/favicon.ico"
-];
+const APP_SHELL = ["/", "/home", "/manifest.json", "/favicon.ico"];
 
 self.addEventListener("install", (e) => {
   self.skipWaiting();
@@ -38,7 +32,7 @@ self.addEventListener("fetch", (event) => {
           caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
           return res;
         })
-        .catch(() => caches.match(req).then((r) => r || caches.match(BASE_PATH + "/home")))
+        .catch(() => caches.match(req).then((r) => r || caches.match("/home")))
     );
     return;
   }
@@ -69,9 +63,9 @@ self.addEventListener("push", (event) => {
   const title = data.title || "Lettora";
   const options = {
     body: data.body || data.message || "",
-    icon: BASE_PATH + "/icon-192.png",
-    badge: BASE_PATH + "/icon-192.png",
-    data: { url: data.url || data.link || BASE_PATH + "/home" },
+    icon: "/icon-192.png",
+    badge: "/icon-192.png",
+    data: { url: data.url || data.link || "/home" },
     tag: data.tag || "lettora-notification",
     renotify: true,
   };
@@ -80,7 +74,7 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const url = (event.notification.data && event.notification.data.url) || BASE_PATH + "/home";
+  const url = (event.notification.data && event.notification.data.url) || "/home";
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
       for (const client of list) {
