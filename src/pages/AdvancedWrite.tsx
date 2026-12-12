@@ -39,6 +39,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import BookConfigSection from "@/components/write/BookConfigSection";
 import FormattingToolbar, { type WritingFormat } from "@/components/write/FormattingToolbar";
+import RichTextEditor, { type RichTextEditorHandle } from "@/components/write/RichTextEditor";
+import { countRichTextCharacters, countRichTextWords } from "@/lib/richText";
 import SagaWorkspace from "@/components/write/SagaWorkspace";
 import BookCollaboratorsModal from "@/components/books/BookCollaboratorsModal";
 
@@ -84,7 +86,7 @@ const AdvancedWritePage = () => {
   const [searchParams] = useSearchParams();
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const editorRef = useRef<HTMLTextAreaElement>(null);
+  const editorRef = useRef<RichTextEditorHandle>(null);
   
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -286,10 +288,10 @@ const AdvancedWritePage = () => {
     }
   };
 
-  const updateChapterContent = (content: string) => {
-    setChapters(prev => prev.map(c => 
-      c.id === activeChapterId 
-        ? { ...c, content, word_count: content.split(/\s+/).filter(Boolean).length }
+  const updateChapterContent = (content: string, wordCount = countRichTextWords(content)) => {
+    setChapters(prev => prev.map(c =>
+      c.id === activeChapterId
+        ? { ...c, content, word_count: wordCount }
         : c
     ));
   };
@@ -307,35 +309,7 @@ const AdvancedWritePage = () => {
   };
 
   const applyFormat = (format: WritingFormat) => {
-    const textarea = editorRef.current;
-    if (!textarea || !activeChapter) return;
-    const start = textarea.selectionStart;
-    const end = textarea.selectionEnd;
-    const selected = activeChapter.content.slice(start, end);
-    let replacement = selected;
-
-    if (format === "bold") replacement = `<strong>${selected || "texto"}</strong>`;
-    if (format === "italic") replacement = `<em>${selected || "texto"}</em>`;
-    if (format === "underline") replacement = `<u>${selected || "texto"}</u>`;
-    if (format === "heading") replacement = `<strong style="font-size:1.2em">${selected || "Título de sección"}</strong>`;
-    if (format === "quote") replacement = `<em>“${selected || "Cita"}”</em>`;
-    if (format === "bullet") replacement = selected ? selected.split("\\n").map(line => line.trim() ? `• ${line}` : line).join("\\n") : "• ";
-
-    const nextContent = activeChapter.content.slice(0, start) + replacement + activeChapter.content.slice(end);
-    updateChapterContent(nextContent);
-    window.requestAnimationFrame(() => {
-      editorRef.current?.focus();
-      editorRef.current?.setSelectionRange(start, start + replacement.length);
-    });
-  };
-
-  const handleEditorKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (!(event.metaKey || event.ctrlKey)) return;
-    const shortcuts: Record<string, WritingFormat> = { b: "bold", i: "italic", u: "underline" };
-    const format = shortcuts[event.key.toLowerCase()];
-    if (!format) return;
-    event.preventDefault();
-    applyFormat(format);
+    editorRef.current?.format(format);
   };
 
   const updateChapterPublishAt = (value: string) => {
@@ -823,7 +797,7 @@ const AdvancedWritePage = () => {
             />
 
             {/* Formatting and planning bar */}
-            <div className="flex items-center gap-2 mb-4">
+            <div className="sticky top-0 z-20 flex items-center gap-2 mb-4 border-b border-border/50 bg-background/90 backdrop-blur-md">
               <FormattingToolbar onFormat={applyFormat} compact />
               {!focusMode && (
                 <button
@@ -839,21 +813,19 @@ const AdvancedWritePage = () => {
             </div>
 
             {/* Content Editor */}
-            <Textarea
+            <RichTextEditor
               ref={editorRef}
-              placeholder="Empieza a escribir tu capítulo aquí...
-
-La primera línea es siempre la más importante. ¿Qué quieres que sienta el lector?"
-              value={activeChapter.content}
-              onChange={(e) => updateChapterContent(e.target.value)}
-              onKeyDown={handleEditorKeyDown}
-              className="min-h-[500px] border-0 bg-transparent px-0 resize-none focus-visible:ring-0 text-[17px] leading-[1.8] placeholder:text-muted-foreground/40"
+              content={activeChapter.content}
+              onChange={(html, wordCount) => updateChapterContent(html, wordCount)}
+              placeholder="Empieza a escribir tu capítulo aquí… La primera línea es siempre la más importante. ¿Qué quieres que sienta el lector?"
+              ariaLabel="Manuscrito del capítulo"
+              className="min-h-[65vh] border-0 bg-transparent px-0 py-3 text-[17px] leading-[1.9] md:text-[18px] md:leading-[2]"
             />
 
             {/* Word count */}
             <div className="mt-6 pt-4 border-t border-border flex items-center justify-between text-[13px] text-muted-foreground">
               <span>{activeChapter.word_count} palabras</span>
-              <span>{activeChapter.content.length} caracteres</span>
+              <span>{countRichTextCharacters(activeChapter.content)} caracteres</span>
             </div>
             {!focusMode && (
               <div className="md:hidden mt-4 rounded-2xl bg-primary/[0.04] border border-primary/10 p-3">

@@ -1087,3 +1087,25 @@ input, textarea, [contenteditable="true"], .allow-select {
 @media (prefers-reduced-motion: reduce) {
   .lettora-liquid-nav { scroll-behavior: auto; }
 }
+
+
+/* Rich writing surface for desktop web and long-form manuscripts. */
+.rich-text-editor[data-empty="true"]::before {
+  content: attr(data-placeholder);
+  color: hsl(var(--muted-foreground) / 0.48);
+  pointer-events: none;
+  white-space: pre-wrap;
+}
+.rich-text-editor p { margin: 0 0 1rem; }
+.rich-text-editor h2 { margin: 1.75rem 0 0.75rem; font-family: 'Playfair Display', serif; font-size: 1.35em; font-weight: 700; line-height: 1.35; }
+.rich-text-editor blockquote { margin: 1rem 0; border-left: 3px solid hsl(var(--primary) / 0.45); padding-left: 1rem; color: hsl(var(--muted-foreground)); font-style: italic; }
+.rich-text-editor ul { margin: 0.75rem 0; list-style: disc; padding-left: 1.5rem; }
+.rich-text-editor ol { margin: 0.75rem 0; list-style: decimal; padding-left: 1.5rem; }
+.rich-text-editor:focus { outline: none; }
+.rich-text-editor ::selection { background: hsl(var(--primary) / 0.2); }
+.reader-rich-paragraph p { margin-block: 0 1rem; }
+.reader-rich-paragraph h1, .reader-rich-paragraph h2, .reader-rich-paragraph h3 { margin-block: 1.5rem 0.75rem; font-weight: 700; }
+.reader-rich-paragraph h2 { font-size: 1.25em; }
+.reader-rich-paragraph blockquote { border-left: 3px solid hsl(var(--primary) / 0.45); padding-left: 1rem; font-style: italic; }
+.reader-rich-paragraph ul { list-style: disc; padding-left: 1.5rem; }
+.reader-rich-paragraph ol { list-style: decimal; padding-left: 1.5rem; }

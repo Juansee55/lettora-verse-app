@@ -28,6 +28,8 @@ import { supabase } from "@/integrations/supabase/client";
 import ImportBookModal from "@/components/write/ImportBookModal";
 import BookConfigSection from "@/components/write/BookConfigSection";
 import FormattingToolbar, { type WritingFormat } from "@/components/write/FormattingToolbar";
+import RichTextEditor, { type RichTextEditorHandle } from "@/components/write/RichTextEditor";
+import { countRichTextCharacters, countRichTextWords } from "@/lib/richText";
 
 const categories = [
   "Romance", "Fantasía", "Misterio", "Poesía",
@@ -49,7 +51,7 @@ const WritePage = () => {
   const writeType = searchParams.get("type") || "novel";
   const { toast } = useToast();
   const [showImportModal, setShowImportModal] = useState(false);
-  const contentEditorRef = useRef<HTMLTextAreaElement>(null);
+  const contentEditorRef = useRef<RichTextEditorHandle>(null);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [content, setContent] = useState("");
@@ -166,32 +168,7 @@ const WritePage = () => {
   const removeTag = (tag: string) => setTags(prev => prev.filter(t => t !== tag));
 
   const applyFormat = (format: WritingFormat) => {
-    const textarea = contentEditorRef.current;
-    if (!textarea) return;
-    const start = textarea.selectionStart;
-    const end = textarea.selectionEnd;
-    const selected = content.slice(start, end);
-    let replacement = selected;
-    if (format === "bold") replacement = `<strong>${selected || "texto"}</strong>`;
-    if (format === "italic") replacement = `<em>${selected || "texto"}</em>`;
-    if (format === "underline") replacement = `<u>${selected || "texto"}</u>`;
-    if (format === "heading") replacement = `<strong style="font-size:1.2em">${selected || "Título de sección"}</strong>`;
-    if (format === "quote") replacement = `<em>“${selected || "Cita"}”</em>`;
-    if (format === "bullet") replacement = selected ? selected.split("\\n").map(line => line.trim() ? `• ${line}` : line).join("\\n") : "• ";
-    setContent(content.slice(0, start) + replacement + content.slice(end));
-    window.requestAnimationFrame(() => {
-      contentEditorRef.current?.focus();
-      contentEditorRef.current?.setSelectionRange(start, start + replacement.length);
-    });
-  };
-
-  const handleEditorKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (!(event.metaKey || event.ctrlKey)) return;
-    const shortcuts: Record<string, WritingFormat> = { b: "bold", i: "italic", u: "underline" };
-    const format = shortcuts[event.key.toLowerCase()];
-    if (!format) return;
-    event.preventDefault();
-    applyFormat(format);
+    contentEditorRef.current?.format(format);
   };
 
   const uploadCover = async (bookId: string): Promise<string | null> => {
@@ -253,7 +230,7 @@ const WritePage = () => {
     if (content && book) {
       await supabase.from("chapters").insert({
         book_id: book.id, title: "Capítulo 1", content,
-        chapter_number: 1, word_count: content.split(/\s+/).filter(Boolean).length,
+        chapter_number: 1, word_count: countRichTextWords(content),
         is_published: isPublishing,
       });
     }
@@ -575,21 +552,19 @@ const WritePage = () => {
 
         {/* Content editor */}
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.18 }}>
-          <Textarea
+          <RichTextEditor
             ref={contentEditorRef}
-            placeholder="Empieza a escribir tu historia aquí...
-
-La primera línea es siempre la más importante."
-            value={content}
-            onChange={(e) => setContent(e.target.value)}
-            onKeyDown={handleEditorKeyDown}
-            className="min-h-[400px] border-0 bg-transparent px-0 resize-none focus-visible:ring-0 text-[17px] leading-[1.8] placeholder:text-muted-foreground/40"
+            content={content}
+            onChange={(html) => setContent(html)}
+            placeholder="Empieza a escribir tu historia aquí… La primera línea es siempre la más importante."
+            ariaLabel="Manuscrito de la historia"
+            className="min-h-[65vh] border-0 bg-transparent px-0 py-3 text-[17px] leading-[1.9] md:text-[18px] md:leading-[2]"
           />
         </motion.div>
 
         {/* Word count */}
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }} className="mt-4 text-[13px] text-muted-foreground">
-          {content.split(/\s+/).filter(Boolean).length} palabras • {content.length} caracteres
+          {countRichTextWords(content)} palabras • {countRichTextCharacters(content)} caracteres
         </motion.div>
       </main>
 
