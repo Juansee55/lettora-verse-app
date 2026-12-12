@@ -1,6 +1,7 @@
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { Users } from "lucide-react";
+import ChatAvatar from "./ChatAvatar";
 
 interface ChatListItemProps {
   id: string;
@@ -35,8 +36,6 @@ const ChatListItem = ({
     return date.toLocaleDateString("es-ES", { day: "numeric", month: "short" });
   };
 
-  const isUrl = avatar.startsWith("http");
-
   return (
     <motion.button
       initial={{ opacity: 0, x: -8 }}
@@ -54,12 +53,15 @@ const ChatListItem = ({
               : "bg-gradient-to-br from-primary/70 to-primary"
           }`}
         >
-          {isUrl ? (
-            <img src={avatar} alt="" className="w-full h-full object-cover" />
-          ) : isGroup ? (
+          {isGroup && !avatar.startsWith("http") && !avatar.startsWith("data:") ? (
             <Users className="w-5 h-5 text-primary" />
           ) : (
-            <span className="text-primary-foreground text-lg">{avatar}</span>
+            <ChatAvatar
+              src={avatar}
+              name={name}
+              className="h-full w-full"
+              fallbackClassName="text-primary-foreground text-lg"
+            />
           )}
         </div>
         {unreadCount > 0 && (

@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { CheckCheck } from "lucide-react";
 import VoiceMessagePlayer from "./VoiceMessagePlayer";
 import ReactionsBar, { ReactionSummary } from "./ReactionsBar";
+import ChatAvatar from "./ChatAvatar";
 
 interface ChatBubbleProps {
   content: string;
@@ -103,21 +104,20 @@ const ChatBubble = ({
       onTouchCancel={handleTouchEnd}
       onContextMenu={handleContextMenu}
     >
-      <div className={`flex w-full items-end gap-1.5 ${isOwn ? "justify-end" : "justify-start"}`}>
-        {!isOwn && showSender && (
-          <button
-            type="button"
-            onClick={onAvatarClick}
-            className="mb-0.5 flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-gradient-hero text-[11px] font-bold text-primary-foreground transition-transform active:scale-95"
-            aria-label={`Ver perfil de ${senderName || "usuario"}`}
-          >
-            {senderAvatarUrl ? (
-              <img src={senderAvatarUrl} alt="" className="h-full w-full object-cover" />
-            ) : (
-              <span>{(senderName || "?")[0]?.toUpperCase()}</span>
-            )}
-          </button>
-        )}
+      <div className={`flex w-full items-end gap-1.5 ${isOwn ? "flex-row-reverse justify-end" : "justify-start"}`}>
+        <button
+          type="button"
+          onClick={onAvatarClick}
+          className="mb-0.5 h-7 w-7 shrink-0 overflow-hidden rounded-[10px] bg-gradient-hero text-[11px] font-bold text-primary-foreground transition-transform active:scale-95"
+          aria-label={`Ver perfil de ${senderName || (isOwn ? "ti" : "usuario")}`}
+        >
+          <ChatAvatar
+            src={senderAvatarUrl}
+            name={senderName || (isOwn ? "Tú" : "Usuario")}
+            className="h-full w-full"
+            fallbackClassName="text-[11px] font-bold text-primary-foreground"
+          />
+        </button>
 
         <div
           onClick={handleClick}

@@ -69,11 +69,27 @@ const EditProfilePage = () => {
   const handleImageUpload = async (file: File, type: "avatar" | "cover"): Promise<string | null> => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return null;
-    return new Promise((resolve) => {
-      const reader = new FileReader();
-      reader.onload = (e) => resolve(e.target?.result as string);
-      reader.readAsDataURL(file);
+    if (!file.type.startsWith("image/")) {
+      toast({ title: "Archivo no válido", description: "Selecciona una imagen.", variant: "destructive" });
+      return null;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast({ title: "Imagen demasiado grande", description: "El tamaño máximo es 5 MB.", variant: "destructive" });
+      return null;
+    }
+
+    const extension = file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+    const path = `${user.id}/profiles/${type}-${Date.now()}.${extension}`;
+    const { data, error } = await supabase.storage.from("chat-media").upload(path, file, {
+      contentType: file.type,
+      cacheControl: "3600",
+      upsert: false,
     });
+    if (error || !data) {
+      toast({ title: "No se pudo subir la imagen", description: error?.message || "Inténtalo nuevamente.", variant: "destructive" });
+      return null;
+    }
+    return supabase.storage.from("chat-media").getPublicUrl(data.path).data.publicUrl;
   };
 
   const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {

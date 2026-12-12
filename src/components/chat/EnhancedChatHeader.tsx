@@ -1,6 +1,7 @@
 import { motion } from "framer-motion";
 import { ChevronLeft, MoreHorizontal, Phone, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import ChatAvatar from "./ChatAvatar";
 
 interface EnhancedChatHeaderProps {
   title: string;
@@ -44,13 +45,11 @@ const EnhancedChatHeader = ({
 
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
           <div className="relative shrink-0">
-            <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-[15px] bg-gradient-hero text-sm font-bold text-primary-foreground shadow-sm shadow-primary/20">
-              {avatarUrl ? (
-                <img src={avatarUrl} alt="" className="h-full w-full object-cover" />
-              ) : (
-                <span>{title[0]?.toUpperCase() || "?"}</span>
-              )}
-            </div>
+            <ChatAvatar
+              src={avatarUrl}
+              name={title}
+              className="h-10 w-10 rounded-[15px] bg-gradient-hero text-sm font-bold text-primary-foreground shadow-sm shadow-primary/20"
+            />
             {isOnline && (
               <motion.span
                 initial={{ scale: 0.8, opacity: 0 }}
