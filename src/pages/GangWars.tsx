@@ -6,7 +6,7 @@ import {
   ChevronRight, Camera, X, Crown, Clock, Target, Loader2,
   Trash2, Award, Gift, Check, XCircle, ShoppingBag, Backpack,
   ArrowUp, Crosshair, Zap, Bot, Castle, Timer, Edit, UserPlus,
-  Star, UserCog,
+  Star, UserCog, Home, Palette, Sparkles, Eye, SlidersHorizontal,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -59,7 +59,7 @@ const SECTION_ITEMS = [
   { id: "mygangs", icon: Shield, label: "Mis Gangs", color: "text-green-500" },
   { id: "leaderboard", icon: Trophy, label: "Ranking", color: "text-yellow-500" },
   { id: "map", icon: Map, label: "Mapa", color: "text-purple-500" },
-  { id: "rewards", icon: Award, label: "Recompensa de Gang", color: "text-amber-500" },
+  { id: "rewards", icon: Award, label: "Recompensas + Gang House", color: "text-amber-500" },
   { id: "shop", icon: ShoppingBag, label: "Tienda de Armas", color: "text-emerald-500" },
   { id: "arsenal", icon: Backpack, label: "Arsenal / Loadout", color: "text-cyan-500" },
   { id: "bots", icon: Bot, label: "Bots", color: "text-indigo-500" },
@@ -167,6 +167,13 @@ const GangWarsPage = () => {
   const [rewardBadges, setRewardBadges] = useState<any[]>([]);
   const [selectedRewardBadge, setSelectedRewardBadge] = useState<string | null>(null);
   const [claimLoading, setClaimLoading] = useState(false);
+  const [leaderGangIds, setLeaderGangIds] = useState<string[]>([]);
+  const [gangMemberProfiles, setGangMemberProfiles] = useState<Record<string, any[]>>({});
+  const [rewardView, setRewardView] = useState<"rewards" | "house">("rewards");
+  const [selectedHouseGangId, setSelectedHouseGangId] = useState<string | null>(null);
+  const [frameColor, setFrameColor] = useState("#6B4CFF");
+  const [frameName, setFrameName] = useState("");
+  const [frameClaimed, setFrameClaimed] = useState<Record<string, boolean>>({});
   // Weapons
   const [allWeapons, setAllWeapons] = useState<any[]>([]);
   const [myWeapons, setMyWeapons] = useState<any[]>([]);
@@ -239,6 +246,7 @@ const GangWarsPage = () => {
 
     const memberGangIds = (memberships as any[] || []).map((m: any) => m.gang_id);
     setMyGangIds(memberGangIds);
+    setLeaderGangIds((memberships as any[] || []).filter((m: any) => m.is_leader).map((m: any) => m.gang_id));
 
     const { data: allMembers } = await supabase
       .from("gang_members" as any)
@@ -256,6 +264,22 @@ const GangWarsPage = () => {
 
     setAllGangs(gangsWithCount);
     setMyGangs(gangsWithCount.filter((g: any) => memberGangIds.includes(g.id)));
+
+    const { data: memberRows } = memberGangIds.length > 0
+      ? await supabase.from("gang_members" as any).select("gang_id, user_id, is_leader").in("gang_id", memberGangIds)
+      : { data: [] };
+    const memberIds = [...new Set((memberRows as any[] || []).map((m: any) => m.user_id))];
+    const { data: memberProfiles } = memberIds.length > 0
+      ? await supabase.from("profiles").select("id, display_name, username, avatar_url").in("id", memberIds)
+      : { data: [] };
+    const profilesById: Record<string, any> = {};
+    (memberProfiles || []).forEach((p: any) => { profilesById[p.id] = p; });
+    const membersByGang: Record<string, any[]> = {};
+    (memberRows as any[] || []).forEach((m: any) => {
+      if (!membersByGang[m.gang_id]) membersByGang[m.gang_id] = [];
+      membersByGang[m.gang_id].push({ ...m, profile: profilesById[m.user_id] || null });
+    });
+    setGangMemberProfiles(membersByGang);
 
     // Fetch defender profiles
     const defenderIds = (basesData as any[] || [])
@@ -1349,259 +1373,192 @@ const GangWarsPage = () => {
     setClaimLoading(false);
   };
 
+  const handleClaimPersonalizedFrame = (gang: any) => {
+    if (!userId || !leaderGangIds.includes(gang.id)) return;
+    const payload = {
+      gangId: gang.id,
+      gangName: gang.name,
+      frameName: frameName.trim() || gang.name,
+      color: frameColor,
+      animated: true,
+      claimedAt: new Date().toISOString(),
+    };
+    localStorage.setItem(`lettora:gang-frame:${gang.id}`, JSON.stringify(payload));
+    setFrameClaimed(prev => ({ ...prev, [gang.id]: true }));
+    toast({ title: "✨ Marco reclamado", description: `El marco de ${gang.name} ya está listo para la Gang.` });
+  };
+
   function renderRewards() {
-    const MILESTONES = [
-      { hours: 2000, maxClaims: 13, emoji: "🏆", label: "Medalla Especial", desc: "13 miembros conseguirán una medalla especial.", color: "from-amber-500 to-yellow-500", type: "badge" },
-      { hours: 4000, maxClaims: 0, emoji: "🏠", label: "Página de Gang (1 Habitación)", desc: "Desbloquea una página especial con la temática de tu gang.", color: "from-blue-500 to-cyan-500", type: "room" },
-      { hours: 6000, maxClaims: 0, emoji: "🎖️", label: "Insignia de Habitación", desc: "Una insignia agarrable en la habitación, solo para miembros con el tag.", color: "from-purple-500 to-pink-500", type: "room_badge" },
-      { hours: 10000, maxClaims: 0, emoji: "🏰", label: "Habitación Especial (2 Habitaciones)", desc: "Desbloquea una habitación adicional especial para tu gang.", color: "from-emerald-500 to-green-500", type: "room" },
-      { hours: 15000, maxClaims: 23, emoji: "⭐", label: "Nueva Insignia Exclusiva", desc: "23 miembros recibirán una nueva insignia exclusiva.", color: "from-rose-500 to-red-500", type: "badge" },
-      { hours: 22500, maxClaims: 0, emoji: "👑", label: "2 Habitaciones + Color Animado", desc: "2 habitaciones adicionales y un color de nombre personalizado animado para todos los miembros.", color: "from-yellow-500 to-orange-500", type: "ultimate" },
+    const bestGang = myGangs.reduce<{ gang: typeof myGangs[0] | null; hours: number }>((best, g) => {
+      const hours = gangTotalHours[g.id] || 0;
+      return hours > best.hours ? { gang: g, hours } : best;
+    }, { gang: null, hours: 0 });
+    const activeGang = myGangs.find(g => g.id === selectedHouseGangId) || bestGang.gang || myGangs[0];
+    const activeHours = activeGang ? Math.round((gangTotalHours[activeGang.id] || 0) * 10) / 10 : 0;
+    const frameUnlocked = activeHours >= 4000;
+    const houseUnlocked = activeHours >= 8000;
+    const activeMembers = activeGang ? gangMemberProfiles[activeGang.id] || [] : [];
+    const claimed = activeGang ? frameClaimed[activeGang.id] || Boolean(localStorage.getItem(`lettora:gang-frame:${activeGang.id}`)) : false;
+    const frameLabel = frameName.trim() || activeGang?.name || "Tu Gang";
+    const milestones = [
+      { hours: 4000, label: "Marco personalizado", icon: Palette, copy: "El leader elige nombre, color y animación.", unlocked: frameUnlocked, gradient: "from-violet-500 to-fuchsia-500" },
+      { hours: 8000, label: "Gang House", icon: Home, copy: "Una página propia con marcos, textos y créditos.", unlocked: houseUnlocked, gradient: "from-cyan-500 to-blue-500" },
+      { hours: null, label: "Nuevas recompensas", icon: Sparkles, copy: "Más niveles y objetos para coleccionar más adelante.", unlocked: false, gradient: "from-amber-500 to-orange-500" },
     ];
 
     return (
       <div className="space-y-4">
-        {/* Header */}
-        <div className="liquid-glass-strong rounded-2xl p-5 text-center space-y-3">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-500 to-yellow-500 mx-auto flex items-center justify-center shadow-lg">
-            <Award className="w-7 h-7 text-white" />
+        <div className="liquid-glass-strong rounded-3xl p-5 space-y-4 overflow-hidden relative">
+          <div className="absolute -right-10 -top-10 w-36 h-36 rounded-full bg-primary/10 blur-2xl" />
+          <div className="relative flex items-start gap-3">
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-violet-500 to-fuchsia-500 flex items-center justify-center shadow-lg shrink-0">
+              <Award className="w-6 h-6 text-white" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-[11px] uppercase tracking-[0.18em] text-primary font-bold">Recompensas de Gangs</p>
+              <h3 className="text-xl font-bold mt-1">Que las horas se puedan ver.</h3>
+              <p className="text-sm text-muted-foreground mt-1">Cada hito convierte el esfuerzo colectivo en identidad para tu Gang.</p>
+            </div>
           </div>
-          <h3 className="text-lg font-bold">Recompensas de Gang</h3>
-          <p className="text-sm text-muted-foreground">
-            Acumula horas de control territorial para desbloquear recompensas épicas para tu gang.
-          </p>
+          <div className="relative liquid-glass rounded-2xl p-1 flex gap-1">
+            <button onClick={() => setRewardView("rewards")} className={`flex-1 rounded-xl py-2.5 text-xs font-semibold transition-all ${rewardView === "rewards" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground"}`}>
+              Hitos y marco
+            </button>
+            <button onClick={() => setRewardView("house")} className={`flex-1 rounded-xl py-2.5 text-xs font-semibold transition-all ${rewardView === "house" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground"}`}>
+              <Home className="w-3.5 h-3.5 inline mr-1" /> Gang House
+            </button>
+          </div>
         </div>
 
-        {/* Milestone roadmap */}
-        <div className="space-y-2">
-          <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-1">Hitos de Recompensas</h4>
-          <div className="relative">
-            {/* Vertical line */}
-            <div className="absolute left-6 top-4 bottom-4 w-0.5 bg-border/50" />
-            
-            <div className="space-y-3">
-              {MILESTONES.map((ms, i) => {
-                // Check if any of user's gangs reached this milestone
-                const bestGang = myGangs.reduce<{ gang: typeof myGangs[0] | null; hours: number }>((best, g) => {
-                  const h = gangTotalHours[g.id] || 0;
-                  return h > best.hours ? { gang: g, hours: h } : best;
-                }, { gang: null, hours: 0 });
-                
-                const reached = bestGang.hours >= ms.hours;
-                const progressPercent = Math.min(100, (bestGang.hours / ms.hours) * 100);
-                
+        {myGangs.length === 0 ? (
+          <div className="liquid-glass rounded-2xl p-8 text-center space-y-2">
+            <Shield className="w-12 h-12 text-muted-foreground/20 mx-auto" />
+            <p className="font-semibold">Únete a una Gang primero</p>
+            <p className="text-sm text-muted-foreground">Tus recompensas aparecerán aquí cuando tengas una Gang.</p>
+          </div>
+        ) : rewardView === "rewards" ? (
+          <>
+            <div className="liquid-glass rounded-2xl p-4 space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-xs text-muted-foreground">Progreso de tu Gang</p>
+                  <p className="font-bold text-base">{activeGang?.name}</p>
+                </div>
+                <span className="text-sm font-bold text-primary">{activeHours.toLocaleString()} h</span>
+              </div>
+              <div className="h-2.5 rounded-full bg-muted overflow-hidden">
+                <div className="h-full rounded-full bg-gradient-to-r from-violet-500 via-fuchsia-500 to-cyan-400 transition-all" style={{ width: `${Math.min(100, (activeHours / 8000) * 100)}%` }} />
+              </div>
+              {myGangs.length > 1 && (
+                <div className="flex gap-2 overflow-x-auto pt-1">
+                  {myGangs.map(g => (
+                    <button key={g.id} onClick={() => { setSelectedHouseGangId(g.id); setFrameName(""); }} className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold ${activeGang?.id === g.id ? "bg-primary text-primary-foreground" : "bg-muted/60 text-muted-foreground"}`}>
+                      {g.name}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 gap-3">
+              {milestones.map((ms, index) => {
+                const Icon = ms.icon;
                 return (
-                  <div key={ms.hours} className={`relative pl-14 ${!reached ? "opacity-60" : ""}`}>
-                    {/* Circle on timeline */}
-                    <div className={`absolute left-3.5 top-3 w-5 h-5 rounded-full border-2 flex items-center justify-center text-[10px] ${
-                      reached 
-                        ? `bg-gradient-to-br ${ms.color} border-transparent text-white shadow-md` 
-                        : "bg-background border-border"
-                    }`}>
-                      {reached ? "✓" : i + 1}
-                    </div>
-
-                    <div className={`liquid-glass rounded-2xl overflow-hidden ${reached ? "ring-1 ring-primary/20" : ""}`}>
-                      <div className="p-4 space-y-2">
+                  <motion.div key={ms.label} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.05 }} className={`liquid-glass rounded-2xl p-4 border ${ms.unlocked ? "border-primary/30" : "border-border/40 opacity-75"}`}>
+                    <div className="flex items-start gap-3">
+                      <div className={`w-11 h-11 rounded-2xl bg-gradient-to-br ${ms.gradient} flex items-center justify-center shadow-sm shrink-0`}>
+                        <Icon className="w-5 h-5 text-white" />
+                      </div>
+                      <div className="flex-1 min-w-0">
                         <div className="flex items-start justify-between gap-2">
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2">
-                              <span className="text-lg">{ms.emoji}</span>
-                              <h5 className="font-bold text-[14px]">{ms.label}</h5>
-                            </div>
-                            <p className="text-[12px] text-muted-foreground mt-0.5">{ms.desc}</p>
+                          <div>
+                            <p className="font-bold text-sm">{ms.label}</p>
+                            <p className="text-xs text-muted-foreground mt-0.5">{ms.copy}</p>
                           </div>
-                          <div className={`px-2 py-0.5 rounded-full text-[11px] font-bold shrink-0 ${
-                            reached ? "bg-green-500/20 text-green-600" : "bg-muted text-muted-foreground"
-                          }`}>
-                            {ms.hours.toLocaleString()}h
-                          </div>
+                          <span className="shrink-0 px-2 py-1 rounded-full bg-muted text-[10px] font-bold">{ms.hours ? `${ms.hours.toLocaleString()} h` : "Próximamente"}</span>
                         </div>
-
-                        {/* Progress bar for best gang */}
-                        {bestGang.gang && (
-                          <div className="space-y-1">
-                            <div className="flex items-center justify-between text-[11px]">
-                              <span className="text-muted-foreground truncate">{bestGang.gang.name}</span>
-                              <span className="text-muted-foreground">{bestGang.hours.toFixed(1)}h / {ms.hours.toLocaleString()}h</span>
-                            </div>
-                            <div className="w-full h-1.5 rounded-full bg-muted overflow-hidden">
-                              <div
-                                className={`h-full rounded-full bg-gradient-to-r ${ms.color} transition-all`}
-                                style={{ width: `${progressPercent}%` }}
-                              />
-                            </div>
-                          </div>
-                        )}
-
-                        {reached && <div className="text-[11px] font-semibold text-green-600">✅ ¡Desbloqueado!</div>}
+                        {ms.hours && <p className={`text-[11px] font-semibold mt-2 ${ms.unlocked ? "text-green-600" : "text-muted-foreground"}`}>{ms.unlocked ? "✓ Desbloqueado" : `Faltan ${Math.max(0, Math.ceil(ms.hours - activeHours)).toLocaleString()} h`}</p>}
                       </div>
                     </div>
-                  </div>
+                  </motion.div>
                 );
               })}
             </div>
-          </div>
-        </div>
 
-        {/* Per-gang detailed progress with claims */}
-        <div className="space-y-3">
-          <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-1">Progreso por Gang</h4>
-          
-          {myGangs.length === 0 ? (
-            <div className="text-center py-12">
-              <Shield className="w-12 h-12 text-muted-foreground/20 mx-auto mb-3" />
-              <p className="text-muted-foreground">Únete a una gang primero</p>
-            </div>
-          ) : (
-            myGangs.map(gang => {
-              const totalHours = Math.round((gangTotalHours[gang.id] || 0) * 100) / 100;
-              const gangClaims = gangRewardClaims.filter((c: any) => c.gang_id === gang.id);
-
-              // Find all claimable milestones for this gang
-              const claimableMilestones = MILESTONES.filter(ms => ms.maxClaims > 0 && totalHours >= ms.hours);
-              const nextMilestone = MILESTONES.find(ms => totalHours < ms.hours) || MILESTONES[MILESTONES.length - 1];
-              const overallProgress = Math.min(100, (totalHours / nextMilestone.hours) * 100);
-
-              return (
-                <div key={gang.id} className="liquid-glass rounded-2xl overflow-hidden">
-                  <div className="p-4 flex items-center gap-3">
-                    <Avatar className="w-12 h-12 ring-2 ring-amber-500/20">
-                      {gang.photo_url && <AvatarImage src={gang.photo_url} />}
-                      <AvatarFallback className="bg-amber-500/10 text-amber-600 font-bold text-lg">
-                        {gang.name[0]}
-                      </AvatarFallback>
+            <div className="liquid-glass-strong rounded-3xl p-5 space-y-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-[11px] uppercase tracking-[0.16em] text-primary font-bold">Editor de recompensa</p>
+                  <h4 className="text-lg font-bold mt-1">Crea el marco de {activeGang?.name}</h4>
+                  <p className="text-xs text-muted-foreground mt-1">La vista previa se actualiza mientras personalizas.</p>
+                </div>
+                <Sparkles className="w-5 h-5 text-rose-400 shrink-0" />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
+                <div className="rounded-2xl bg-gradient-to-br from-muted/80 to-background p-5 flex items-center justify-center min-h-[220px]" style={{ background: `radial-gradient(circle at 50% 45%, ${frameColor}2B, hsl(var(--muted) / 0.35) 45%, hsl(var(--background)) 78%)` }}>
+                  <div className="relative w-40 h-40 rounded-full border-[12px] flex items-center justify-center shadow-xl transition-colors duration-300" style={{ borderColor: frameColor, boxShadow: `0 0 0 7px ${frameColor}33, 0 0 35px ${frameColor}66` }}>
+                    <div className="absolute -top-4 -right-3 text-rose-400 animate-pulse"><Sparkles className="w-7 h-7" /></div>
+                    <Avatar className="w-24 h-24 ring-4 ring-background">
+                      {activeGang?.photo_url && <AvatarImage src={activeGang.photo_url} />}
+                      <AvatarFallback className="text-2xl font-bold" style={{ backgroundColor: `${frameColor}22`, color: frameColor }}>{activeGang?.name?.[0] || "G"}</AvatarFallback>
                     </Avatar>
-                    <div className="flex-1 min-w-0">
-                      <p className="font-bold text-[15px] truncate">{gang.name}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {totalHours.toFixed(1)}h — Siguiente: {nextMilestone.hours.toLocaleString()}h
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <span className="text-lg">{nextMilestone.emoji}</span>
+                    <span className="absolute -bottom-5 max-w-[170px] truncate rounded-full px-3 py-1 text-[11px] font-bold text-white shadow-md" style={{ backgroundColor: frameColor }}>{frameLabel}</span>
+                  </div>
+                </div>
+                <div className="space-y-3">
+                  <div>
+                    <label className="text-xs font-semibold text-muted-foreground mb-1.5 block">Nombre del marco</label>
+                    <Input value={frameName} onChange={e => setFrameName(e.target.value)} placeholder={activeGang?.name || "Nombre de tu Gang"} maxLength={24} disabled={!frameUnlocked || claimed} className="rounded-xl bg-muted/50 border-0 h-11" />
+                  </div>
+                  <div>
+                    <label className="text-xs font-semibold text-muted-foreground mb-1.5 block">Color de la Gang</label>
+                    <div className="flex items-center gap-2">
+                      {['#6B4CFF', '#FF6B6B', '#19B5FE', '#20C997', '#F59E0B'].map(color => (
+                        <button key={color} onClick={() => setFrameColor(color)} disabled={!frameUnlocked || claimed} className={`w-8 h-8 rounded-full transition-transform ${frameColor === color ? "scale-110 ring-2 ring-offset-2 ring-primary" : ""}`} style={{ backgroundColor: color }} aria-label={`Elegir color ${color}`} />
+                      ))}
+                      <input type="color" value={frameColor} onChange={e => setFrameColor(e.target.value)} disabled={!frameUnlocked || claimed} className="w-8 h-8 rounded-full overflow-hidden border-0 bg-transparent cursor-pointer" aria-label="Elegir color personalizado" />
                     </div>
                   </div>
-
-                  {/* Overall progress */}
-                  <div className="px-4 pb-2">
-                    <div className="w-full h-2 rounded-full bg-muted overflow-hidden">
-                      <div
-                        className="h-full rounded-full bg-gradient-to-r from-amber-500 to-yellow-400 transition-all"
-                        style={{ width: `${overallProgress}%` }}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Claimable milestones */}
-                  {claimableMilestones.length > 0 && (
-                    <div className="border-t border-border/50 p-4 space-y-3">
-                      {claimableMilestones.map(ms => {
-                        const msClaims = gangClaims.filter((c: any) => (c.milestone_hours || 2000) === ms.hours);
-                        const myClaim = msClaims.find((c: any) => c.user_id === userId);
-                        const approvedClaims = msClaims.filter((c: any) => c.status === "approved").length;
-                        const canClaim = !myClaim && approvedClaims < ms.maxClaims;
-
-                        return (
-                          <div key={ms.hours} className="space-y-2">
-                            <div className="flex items-center justify-between">
-                              <span className="text-xs font-medium flex items-center gap-1.5">
-                                <span>{ms.emoji}</span> {ms.label}
-                              </span>
-                              <span className="text-[11px] text-muted-foreground">
-                                <Gift className="w-3 h-3 inline mr-0.5" />
-                                {approvedClaims}/{ms.maxClaims}
-                              </span>
-                            </div>
-
-                            {myClaim ? (
-                              <div className={`rounded-xl px-3 py-2 text-center text-[12px] font-medium ${
-                                myClaim.status === "approved" 
-                                  ? "bg-green-500/10 text-green-600" 
-                                  : myClaim.status === "rejected"
-                                  ? "bg-destructive/10 text-destructive"
-                                  : "bg-amber-500/10 text-amber-600"
-                              }`}>
-                                {myClaim.status === "approved" && "✅ Recompensa recibida"}
-                                {myClaim.status === "pending" && "⏳ Solicitud pendiente"}
-                                {myClaim.status === "rejected" && "❌ Solicitud rechazada"}
-                              </div>
-                            ) : canClaim ? (
-                              <Button
-                                onClick={() => handleClaimReward(gang.id, ms.hours)}
-                                disabled={claimLoading}
-                                variant="ios"
-                                size="ios-sm"
-                                className={`w-full bg-gradient-to-r ${ms.color} text-white hover:opacity-90`}
-                              >
-                                {claimLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Award className="w-3.5 h-3.5 mr-1" /> Reclamar</>}
-                              </Button>
-                            ) : approvedClaims >= ms.maxClaims ? (
-                              <div className="rounded-xl px-3 py-1.5 text-center text-[11px] font-medium bg-muted text-muted-foreground">
-                                Ya se reclamaron las {ms.maxClaims} recompensas
-                              </div>
-                            ) : null}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  {/* Non-claimable unlocked milestones (rooms, etc.) */}
-                  {MILESTONES.filter(ms => ms.maxClaims === 0 && totalHours >= ms.hours).length > 0 && (
-                    <div className="border-t border-border/50 p-4">
-                      <p className="text-[11px] font-semibold text-muted-foreground mb-2">Desbloqueados</p>
-                      <div className="flex flex-wrap gap-2">
-                        {MILESTONES.filter(ms => ms.maxClaims === 0 && totalHours >= ms.hours).map(ms => (
-                          <div key={ms.hours} className={`px-3 py-1.5 rounded-full bg-gradient-to-r ${ms.color} text-white text-[11px] font-bold flex items-center gap-1`}>
-                            <span>{ms.emoji}</span> {ms.label}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
+                  <div className="rounded-xl bg-primary/10 p-3 text-xs text-primary flex gap-2"><Eye className="w-4 h-4 shrink-0 mt-0.5" /> Vista previa animada: brillo sutil al equipar el marco.</div>
+                  {claimed ? (
+                    <div className="rounded-xl bg-green-500/10 text-green-600 px-3 py-2.5 text-center text-xs font-semibold">✓ Marco reclamado para {activeGang?.name}</div>
+                  ) : (
+                    <Button onClick={() => activeGang && handleClaimPersonalizedFrame(activeGang)} disabled={!frameUnlocked || !leaderGangIds.includes(activeGang?.id || "") || claimLoading} variant="ios" size="ios-lg" className="w-full bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white hover:opacity-90">
+                      {frameUnlocked ? <><Award className="w-4 h-4 mr-2" /> {leaderGangIds.includes(activeGang?.id || "") ? "Reclamar marco" : "Solo el leader puede reclamar"}</> : <><Clock className="w-4 h-4 mr-2" /> Se desbloquea a las 4.000 h</>}
+                    </Button>
                   )}
                 </div>
-              );
-            })
-          )}
-        </div>
+              </div>
+            </div>
+          </>
+        ) : (
+          <div className="space-y-4">
+            <div className="liquid-glass-strong rounded-3xl p-5 overflow-hidden relative">
+              <div className="absolute -right-12 -top-12 w-44 h-44 rounded-full bg-cyan-400/10 blur-3xl" />
+              <div className="relative flex items-center gap-3">
+                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-500 to-blue-500 flex items-center justify-center shadow-lg"><Home className="w-6 h-6 text-white" /></div>
+                <div><p className="text-[11px] uppercase tracking-[0.16em] text-cyan-600 font-bold">Nuevo apartado</p><h3 className="text-xl font-bold">Gang House</h3><p className="text-sm text-muted-foreground mt-0.5">La casa digital de {activeGang?.name}</p></div>
+              </div>
+              <div className="mt-4 rounded-2xl bg-muted/40 p-3 flex items-center justify-between gap-3"><span className="text-xs text-muted-foreground">Estado del hito</span><span className={`text-xs font-bold ${houseUnlocked ? "text-green-600" : "text-muted-foreground"}`}>{houseUnlocked ? "✓ Desbloqueada" : `${Math.max(0, Math.ceil(8000 - activeHours)).toLocaleString()} h restantes`}</span></div>
+            </div>
 
-        {/* Admin panel: pending claims */}
-        {isAdmin && (
-          <div className="space-y-3">
-            <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-1">
-              Panel Admin — Solicitudes
-            </h4>
-            
-            {gangRewardClaims.filter((c: any) => c.status === "pending").length === 0 ? (
-              <div className="liquid-glass rounded-2xl p-6 text-center">
-                <Check className="w-10 h-10 text-muted-foreground/20 mx-auto mb-2" />
-                <p className="text-sm text-muted-foreground">No hay solicitudes pendientes</p>
-              </div>
-            ) : (
-              <div className="liquid-glass rounded-2xl overflow-hidden divide-y divide-border/50">
-                {gangRewardClaims
-                  .filter((c: any) => c.status === "pending")
-                  .map((claim: any) => {
-                    const gang = allGangs.find(g => g.id === claim.gang_id);
-                    const milestone = MILESTONES.find(ms => ms.hours === (claim.milestone_hours || 2000));
-                    return (
-                      <AdminClaimRow
-                        key={claim.id}
-                        claim={claim}
-                        gangName={`${gang?.name || "Desconocida"} — ${milestone?.emoji || "🏆"} ${(claim.milestone_hours || 2000).toLocaleString()}h`}
-                        badges={rewardBadges}
-                        selectedBadge={selectedRewardBadge}
-                        onSelectBadge={setSelectedRewardBadge}
-                        onApprove={() => handleApproveClaim(claim.id, selectedRewardBadge)}
-                        onReject={() => handleRejectClaim(claim.id)}
-                        loading={claimLoading}
-                      />
-                    );
-                  })}
-              </div>
-            )}
+            <div className="grid grid-cols-2 gap-3">
+              <div className="liquid-glass rounded-2xl p-4"><Palette className="w-5 h-5 text-primary mb-2" /><p className="font-bold text-sm">Marcos</p><p className="text-xs text-muted-foreground mt-1">Recompensas para miembros con tag.</p></div>
+              <div className="liquid-glass rounded-2xl p-4"><Edit className="w-5 h-5 text-rose-500 mb-2" /><p className="font-bold text-sm">Textos propios</p><p className="text-xs text-muted-foreground mt-1">Frases y placas de la Gang.</p></div>
+            </div>
+
+            <div className="liquid-glass rounded-2xl p-4 space-y-3">
+              <div className="flex items-center justify-between"><div><p className="font-bold text-sm">Muro de ayuda</p><p className="text-xs text-muted-foreground">Quienes hicieron posible el hito.</p></div><Users className="w-5 h-5 text-primary" /></div>
+              {activeMembers.length === 0 ? <p className="text-xs text-muted-foreground py-3">Los nombres aparecerán cuando la Gang tenga miembros.</p> : <div className="space-y-2">{activeMembers.slice(0, 8).map(member => <div key={member.user_id} className="flex items-center gap-2"><Avatar className="w-8 h-8">{member.profile?.avatar_url && <AvatarImage src={member.profile.avatar_url} />}<AvatarFallback className="text-[10px]">{(member.profile?.display_name || member.profile?.username || "U")[0]}</AvatarFallback></Avatar><span className="text-xs font-medium flex-1 truncate">{member.profile?.display_name || member.profile?.username || "Miembro de la Gang"}</span>{member.is_leader && <span className="text-[9px] font-bold text-amber-600 bg-amber-500/10 rounded-full px-2 py-1">LEADER</span>}</div>)}</div>}
+              {leaderGangIds.includes(activeGang?.id || "") && <Button variant="ios-secondary" size="ios-sm" className="w-full"><Edit className="w-3.5 h-3.5 mr-1.5" /> Editar nombres del muro</Button>}
+            </div>
+
+            <div className="liquid-glass rounded-2xl p-4 flex items-center gap-3"><SlidersHorizontal className="w-5 h-5 text-primary" /><div><p className="font-bold text-sm">Preparada para crecer</p><p className="text-xs text-muted-foreground">Nuevas recompensas se podrán sumar después de Gang House.</p></div></div>
           </div>
+        )}
+
+        {isAdmin && gangRewardClaims.filter((c: any) => c.status === "pending").length > 0 && (
+          <div className="liquid-glass rounded-2xl p-4"><p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Panel Admin · solicitudes antiguas</p>{gangRewardClaims.filter((c: any) => c.status === "pending").slice(0, 3).map((claim: any) => { const gang = allGangs.find(g => g.id === claim.gang_id); return <div key={claim.id} className="flex items-center gap-2 text-xs py-1.5"><span className="flex-1 truncate">{gang?.name || "Gang"} · {(claim.milestone_hours || 2000).toLocaleString()} h</span><span className="text-amber-600">Pendiente</span></div>; })}</div>
         )}
       </div>
     );
