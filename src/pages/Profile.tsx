@@ -25,6 +25,7 @@ import {
 import QRCodeModal from "@/components/qr/QRCodeModal";
 import AccountSwitcher from "@/components/account/AccountSwitcher";
 import { useMultiAccount } from "@/hooks/useMultiAccount";
+import PresentGiftIcon from "@/components/presents/PresentGiftIcon";
 
 
 interface Profile {
@@ -87,6 +88,7 @@ const ProfilePage = () => {
   const [savedAccounts, setSavedAccounts] = useState<{ email: string; addedAt: string }[]>([]);
   const [currentEmail, setCurrentEmail] = useState<string>("");
   const [savingVisibility, setSavingVisibility] = useState(false);
+  const [presentEventActive, setPresentEventActive] = useState(false);
   const { levelData } = useUserLevel(currentUserId);
   const { premiumData } = usePremium(currentUserId);
   const { savedAccounts: multiAccounts, removeAccount } = useMultiAccount();
@@ -171,6 +173,13 @@ const ProfilePage = () => {
         setUserRole(roleRes.data.role as UserRole);
         setAdminTitle(roleRes.data.admin_title);
       }
+      const { data: activePresentEvent } = await (supabase.from("present_events" as any)
+        .select("id")
+        .eq("is_active", true)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle() as any);
+      setPresentEventActive(Boolean(activePresentEvent));
     } catch (error) {
       console.error("Error cargando Perfil:", error);
       setLoadError("No se pudieron cargar todos los datos del perfil.");
@@ -398,6 +407,17 @@ const ProfilePage = () => {
             <Trophy className="w-3.5 h-3.5 text-amber-500" />
             <span className="text-[13px] font-semibold text-amber-500">Medallas</span>
           </button>
+          {presentEventActive && (
+            <motion.button
+              whileTap={{ scale: 0.94 }}
+              onClick={() => navigate("/presentes")}
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-rose-500/10 rounded-full text-rose-500"
+              aria-label="Abrir Present-System"
+            >
+              <PresentGiftIcon className="w-4 h-4" />
+              <span className="text-[13px] font-semibold">Presentes</span>
+            </motion.button>
+          )}
         </div>
 
         {/* Level + Premium quick links */}

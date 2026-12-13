@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
-  ArrowLeft, Crown, Sparkles, Palette, Check, Loader2, Heart,
+  ArrowLeft, Crown, Sparkles, Palette, Check, Loader2, Heart, Gift,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -36,6 +36,7 @@ const InventoryPage = () => {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<"frames" | "backgrounds" | "name_colors">("frames");
   const [toggling, setToggling] = useState<string | null>(null);
+  const [presentRewards, setPresentRewards] = useState<any[]>([]);
 
   useEffect(() => {
     fetchInventory();
@@ -55,6 +56,11 @@ const InventoryPage = () => {
     if (!error && data) {
       setItems(data as unknown as OwnedItemWithDetails[]);
     }
+    const { data: rewards } = await (supabase.from("present_inventory" as any)
+      .select("id, received_at, reward_type, present_items(name, image_url, description)")
+      .eq("user_id", user.id)
+      .order("received_at", { ascending: false }) as any);
+    setPresentRewards(rewards || []);
     setLoading(false);
   };
 
@@ -248,6 +254,22 @@ const InventoryPage = () => {
           </div>
         )}
       </div>
+
+      <section className="px-4 pt-6">
+        <div className="rounded-2xl border border-rose-500/20 bg-gradient-to-br from-rose-500/10 to-amber-400/10 p-4">
+          <div className="flex items-center gap-2 font-bold"><Gift className="w-5 h-5 text-rose-500" /> Premios del Present-System</div>
+          {presentRewards.length === 0 ? (
+            <p className="text-sm text-muted-foreground mt-2">Tus regalos abiertos aparecerán aquí.</p>
+          ) : (
+            <div className="grid grid-cols-2 gap-2 mt-3">
+              {presentRewards.map((reward) => <div key={reward.id} className="flex items-center gap-2 rounded-xl bg-background/70 p-2">
+                {reward.present_items?.image_url ? <img src={reward.present_items.image_url} alt="" className="w-10 h-10 rounded-lg object-cover" /> : <Gift className="w-8 h-8 text-rose-500 p-1" />}
+                <div className="min-w-0"><p className="text-xs font-semibold truncate">{reward.present_items?.name || "Premio"}</p><p className="text-[10px] text-muted-foreground">{reward.reward_type}</p></div>
+              </div>)}
+            </div>
+          )}
+        </div>
+      </section>
 
       <BottomNav />
     </div>

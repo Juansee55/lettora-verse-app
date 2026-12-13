@@ -7,6 +7,7 @@ import {
   Trash2, ShieldPlus, ShieldMinus, FileText, Plus, Newspaper,
   Trophy, BarChart3, Cake, UserPlus2, UserMinus, Award, DollarSign,
   Bot, Activity, BookOpen,
+  Gift,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -22,6 +23,7 @@ import CreateBadgeModal from "@/components/admin/CreateBadgeModal";
 import AdminWalletManager from "@/components/admin/AdminWalletManager";
 import BotsManager from "@/components/admin/BotsManager";
 import AnalyticsPanel from "@/components/admin/AnalyticsPanel";
+import PresentSystemManager from "@/components/admin/PresentSystemManager";
 import AdminPushComposer from "@/components/admin/AdminPushComposer";
 import StaffRecruitmentManager from "@/components/admin/StaffRecruitmentManager";
 import AdminContentManager from "@/components/admin/AdminContentManager";
@@ -52,7 +54,7 @@ const AdminPage = () => {
   const [loading, setLoading] = useState(true);
   const [users, setUsers] = useState<UserWithVerification[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
-  const [activeTab, setActiveTab] = useState<"users" | "moderation" | "roles" | "recruitment" | "content" | "free_books" | "contracts" | "news" | "events" | "bday" | "badges" | "wallet" | "bots" | "analytics" | "notifications">("users");
+  const [activeTab, setActiveTab] = useState<"users" | "moderation" | "roles" | "recruitment" | "content" | "free_books" | "contracts" | "news" | "events" | "bday" | "badges" | "wallet" | "bots" | "analytics" | "notifications" | "present_system">("users");
   const [userFilter, setUserFilter] = useState<"all" | "pending" | "verified">("all");
   const [showVerifyDialog, setShowVerifyDialog] = useState(false);
   const [selectedUser, setSelectedUser] = useState<UserWithVerification | null>(null);
@@ -339,6 +341,7 @@ const AdminPage = () => {
             { key: "events" as const, icon: Trophy, label: "Eventos" },
             { key: "bday" as const, icon: Cake, label: "Bday" },
             { key: "badges" as const, icon: Award, label: "Insignias" },
+            { key: "present_system" as const, icon: Gift, label: "Present-System" },
             { key: "wallet" as const, icon: DollarSign, label: "Wallet" },
             { key: "bots" as const, icon: Bot, label: "Bots" },
             { key: "analytics" as const, icon: Activity, label: "Analítica" },
@@ -739,6 +742,8 @@ const AdminPage = () => {
             ))
           )}
         </div>
+      ) : activeTab === "present_system" ? (
+        <PresentSystemManager />
       ) : null}
 
       {/* Quick Verify Dialog */}

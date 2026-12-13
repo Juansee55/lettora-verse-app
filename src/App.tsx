@@ -78,6 +78,7 @@ const AppBuildsPage = lazy(() => import("./pages/AppBuilds"));
 const AppVersionsPage = lazy(() => import("./pages/AppVersions"));
 const TipSettingsPage = lazy(() => import("./pages/TipSettings"));
 const LettoWalletPage = lazy(() => import("./pages/LettoWallet"));
+const PresentSystemPage = lazy(() => import("./pages/PresentSystem"));
 const FreeBooksPage = lazy(() => import("./pages/FreeBooks"));
 const FreeBookReaderPage = lazy(() => import("./pages/FreeBookReader"));
 const AccountsCenterPage = lazy(() => import("./pages/AccountsCenter"));
@@ -213,6 +214,7 @@ const AppContent = () => {
       <Route path="/admins" element={user ? <AdminsPage /> : <Navigate to="/auth" replace />} />
       <Route path="/recruitment" element={<RecruitmentPage />} />
       <Route path="/inventory" element={user ? <InventoryPage /> : <Navigate to="/auth" replace />} />
+      <Route path="/presentes" element={user ? <PresentSystemPage /> : <Navigate to="/auth" replace />} />
       <Route path="/hashtag/:tag" element={user ? <HashtagPage /> : <Navigate to="/auth" replace />} />
       <Route path="/trending" element={user ? <TrendingHashtagsPage /> : <Navigate to="/auth" replace />} />
       <Route path="/premium-themes" element={user ? <PremiumThemesPage /> : <Navigate to="/auth" replace />} />
