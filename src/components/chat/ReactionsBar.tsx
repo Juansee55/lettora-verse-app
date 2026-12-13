@@ -26,7 +26,7 @@ const ReactionsBar = ({ reactions, isOwn, onToggle }: Props) => {
             transition={{ type: "spring", stiffness: 500, damping: 22 }}
             whileTap={{ scale: 0.85 }}
             onClick={() => onToggle(r.emoji)}
-            className={`flex items-center gap-1 px-2 py-[3px] rounded-full text-[13px] leading-none backdrop-blur-md border transition-colors ${
+            className={`flex min-h-7 items-center gap-1 rounded-full border px-2.5 py-[3px] text-[13px] leading-none backdrop-blur-md transition-colors ${
               r.mine
                 ? "bg-primary/25 border-primary/50 text-foreground"
                 : "bg-background/70 border-border/40 text-muted-foreground hover:bg-muted/60"

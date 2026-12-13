@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useNavigate, useParams } from "react-router-dom";
-import { Send, Loader2, X, Users, Pin, Camera, Check as CheckIcon, Plus, ImagePlus } from "lucide-react";
+import { Send, Loader2, X, Users, Pin, Camera, Check as CheckIcon, Plus, ImagePlus, Smile } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import ChatBubble from "@/components/chat/ChatBubble";
@@ -20,6 +20,7 @@ import { useWebRTCCall } from "@/hooks/useWebRTCCall";
 import { useTypingIndicator } from "@/hooks/useTypingIndicator";
 import { resolveWallpaperBackground } from "@/lib/chatWallpapers";
 import type { ReactionSummary } from "@/components/chat/ReactionsBar";
+import EmojiPicker from "@/components/chat/EmojiPicker";
 
 interface Message {
   id: string;
@@ -77,6 +78,7 @@ const ChatConversationPage = () => {
   const [reactions, setReactions] = useState<Record<string, { emoji: string; user_id: string }[]>>({});
   const [wallpaper, setWallpaper] = useState<string | null>(null);
   const [showAttachmentMenu, setShowAttachmentMenu] = useState(false);
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [showSharedContent, setShowSharedContent] = useState(false);
   const [showTypingIndicator, setShowTypingIndicator] = useState(true);
   const [showReadReceipts, setShowReadReceipts] = useState(true);
@@ -548,6 +550,12 @@ const ChatConversationPage = () => {
     if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); }
   };
 
+  const insertEmoji = (emoji: string) => {
+    setNewMessage((current) => `${current}${emoji}`);
+    setShowEmojiPicker(false);
+    requestAnimationFrame(() => inputRef.current?.focus());
+  };
+
   const displayName = convInfo?.is_group
     ? convInfo.name || "Grupo"
     : otherUser?.display_name || otherUser?.username || "Usuario";
@@ -580,7 +588,7 @@ const ChatConversationPage = () => {
   }, [messages]);
 
   return (
-    <div className="h-screen bg-background flex flex-col">
+    <div className="chat-shell h-[100dvh] bg-background flex flex-col overflow-hidden">
       {/* Header */}
       <EnhancedChatHeader
         title={displayName}
@@ -637,7 +645,7 @@ const ChatConversationPage = () => {
 
       {/* Messages area */}
       <div
-        className="flex-1 overflow-y-auto px-3 py-4"
+        className="chat-message-scroller flex-1 overflow-y-auto px-3 py-4"
         style={{ background: resolveWallpaperBackground(wallpaper) }}
       >
         {loading ? (
@@ -701,7 +709,7 @@ const ChatConversationPage = () => {
       </div>
 
       {/* Composer */}
-      <div className="relative border-t border-border/35 bg-background/88 px-3 pb-safe pt-2.5 shadow-[0_-12px_32px_hsl(var(--background)/0.22)] backdrop-blur-2xl">
+      <div className="chat-composer relative border-t border-white/20 bg-background/72 px-3 pb-safe pt-2.5 shadow-[0_-16px_40px_hsl(var(--background)/0.28)] backdrop-blur-3xl">
         <AnimatePresence>
           {showAttachmentMenu && !inputDisabled && (
             <motion.div
@@ -766,7 +774,7 @@ const ChatConversationPage = () => {
             <p className="text-[13px] text-muted-foreground/65" style={{ fontFamily: "'DM Sans', sans-serif" }}>Solo los administradores pueden enviar mensajes</p>
           </div>
         ) : (
-          <div className="flex items-end gap-2">
+          <div className="chat-composer-row flex items-end gap-2 rounded-[24px] border border-white/25 bg-card/45 p-1.5 shadow-[0_6px_24px_hsl(var(--foreground)/0.06)] backdrop-blur-xl">
             <button
               type="button"
               onClick={() => setShowAttachmentMenu((current) => !current)}
@@ -787,17 +795,19 @@ const ChatConversationPage = () => {
                 onKeyDown={handleKeyDown}
                 rows={1}
                 disabled={!!inputDisabled}
-                className="max-h-[120px] min-h-10 w-full resize-none rounded-[19px] border border-border/45 bg-muted/38 py-2.5 pl-3.5 pr-10 text-[14px] leading-relaxed placeholder:text-muted-foreground/45 transition-all focus:border-primary/35 focus:outline-none focus:ring-2 focus:ring-primary/12"
+                className="max-h-[120px] min-h-10 w-full resize-none rounded-[18px] border border-border/35 bg-muted/38 py-2.5 pl-3.5 pr-20 text-[14px] leading-relaxed placeholder:text-muted-foreground/45 transition-all focus:border-primary/35 focus:outline-none focus:ring-2 focus:ring-primary/12"
                 style={{ fontFamily: "'DM Sans', sans-serif" }}
               />
               <button
                 type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="absolute bottom-1.5 right-1.5 flex h-7 w-7 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
-                aria-label="Adjuntar foto o vídeo"
+                onClick={() => setShowEmojiPicker((current) => !current)}
+                className={`absolute bottom-1.5 right-9 flex h-7 w-7 items-center justify-center rounded-xl transition-colors ${showEmojiPicker ? "bg-primary/15 text-primary" : "text-muted-foreground hover:bg-primary/10 hover:text-primary"}`}
+                aria-label={showEmojiPicker ? "Cerrar emojis" : "Abrir emojis"}
               >
-                <ImagePlus className="h-[17px] w-[17px]" />
+                <Smile className="h-[17px] w-[17px]" />
               </button>
+              <button type="button" onClick={() => fileInputRef.current?.click()} className="absolute bottom-1.5 right-1.5 flex h-7 w-7 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary" aria-label="Adjuntar foto o vídeo"><ImagePlus className="h-[17px] w-[17px]" /></button>
+              {showEmojiPicker && <EmojiPicker onSelect={insertEmoji} onClose={() => setShowEmojiPicker(false)} />}
             </div>
             <button
               type="button"

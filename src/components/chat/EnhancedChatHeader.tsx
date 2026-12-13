@@ -31,12 +31,12 @@ const EnhancedChatHeader = ({
     : subtitle || (isOnline ? "En línea" : "Conversación privada");
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border/35 bg-background/88 px-3 py-2.5 shadow-[0_10px_32px_hsl(var(--background)/0.18)] backdrop-blur-2xl">
-      <div className="flex items-center gap-2">
+    <header className="chat-header sticky top-0 z-40 border-b border-white/20 bg-background/62 px-3 pb-2.5 pt-[calc(0.5rem+env(safe-area-inset-top))] shadow-[0_10px_32px_hsl(var(--background)/0.18)] backdrop-blur-3xl">
+      <div className="mx-auto flex max-w-3xl items-center gap-2">
         <Button
           variant="ghost"
           size="icon"
-          className="h-10 w-10 shrink-0 rounded-2xl text-foreground transition-all hover:bg-primary/8 hover:text-primary active:scale-95"
+          className="h-10 w-10 shrink-0 rounded-[15px] text-foreground transition-all hover:bg-primary/8 hover:text-primary active:scale-90"
           onClick={onBack}
           aria-label="Volver a conversaciones"
         >
@@ -48,7 +48,7 @@ const EnhancedChatHeader = ({
             <ChatAvatar
               src={avatarUrl}
               name={title}
-              className="h-10 w-10 rounded-[15px] bg-gradient-hero text-sm font-bold text-primary-foreground shadow-sm shadow-primary/20"
+              className="h-10 w-10 rounded-[15px] bg-gradient-hero text-sm font-bold text-primary-foreground shadow-[0_5px_16px_hsl(var(--primary)/0.2)]"
             />
             {isOnline && (
               <motion.span
@@ -61,7 +61,7 @@ const EnhancedChatHeader = ({
           </div>
 
           <div className="min-w-0 flex-1">
-            <h1 className="truncate text-[14px] font-bold leading-tight tracking-tight">{title}</h1>
+            <h1 className="truncate text-[15px] font-bold leading-tight tracking-tight">{title}</h1>
             <motion.p
               animate={{ opacity: isTyping ? [0.55, 1, 0.55] : 1 }}
               transition={{ duration: 1.2, repeat: isTyping ? Infinity : 0 }}
@@ -77,7 +77,7 @@ const EnhancedChatHeader = ({
             <Button
               variant="ghost"
               size="icon"
-              className="inline-flex h-9 w-9 rounded-2xl text-muted-foreground transition-all hover:bg-primary/8 hover:text-primary active:scale-95"
+              className="inline-flex h-9 w-9 rounded-[14px] text-muted-foreground transition-all hover:bg-primary/8 hover:text-primary active:scale-90"
               onClick={onCall}
               aria-label="Iniciar llamada de voz"
             >
@@ -88,7 +88,7 @@ const EnhancedChatHeader = ({
             <Button
               variant="ghost"
               size="icon"
-              className="inline-flex h-9 w-9 rounded-2xl text-muted-foreground transition-all hover:bg-primary/8 hover:text-primary active:scale-95"
+              className="inline-flex h-9 w-9 rounded-[14px] text-muted-foreground transition-all hover:bg-primary/8 hover:text-primary active:scale-90"
               onClick={onVideoCall}
               aria-label="Iniciar videollamada"
             >
@@ -98,7 +98,7 @@ const EnhancedChatHeader = ({
           <Button
             variant="ghost"
             size="icon"
-            className="h-10 w-10 rounded-2xl bg-muted/35 text-foreground transition-all hover:bg-primary/10 hover:text-primary active:scale-95"
+            className="h-10 w-10 rounded-[15px] bg-muted/35 text-foreground transition-all hover:bg-primary/10 hover:text-primary active:scale-90"
             onClick={onMore}
             aria-label="Opciones de conversación"
           >

@@ -169,10 +169,10 @@ const ChatsPage = () => {
 
   return (
     <ErrorBoundary>
-      <div className="min-h-screen bg-background pb-20">
+      <div className="chat-list-shell min-h-screen bg-background pb-20">
       {/* iOS Header */}
       <div className="ios-header">
-        <div className="px-4 pt-3 pb-2">
+        <div className="px-4 pb-2 pt-[calc(0.75rem+env(safe-area-inset-top))]">
           <div className="flex items-center justify-between">
             <motion.h1
               initial={{ opacity: 0, x: -10 }}
@@ -186,7 +186,7 @@ const ChatsPage = () => {
               <Button
                 variant="ghost"
                 size="icon"
-                className="rounded-full h-10 w-10 bg-muted/50"
+                className="h-10 w-10 rounded-[15px] bg-muted/45 shadow-sm transition-transform active:scale-90"
                 onClick={() => setShowCreateGroup(true)}
               >
                 <Users className="w-[18px] h-[18px]" />
@@ -194,7 +194,7 @@ const ChatsPage = () => {
               <Button
                 variant="ghost"
                 size="icon"
-                className="rounded-full h-10 w-10 bg-muted/50"
+                className="h-10 w-10 rounded-[15px] bg-muted/45 shadow-sm transition-transform active:scale-90"
                 onClick={() => setShowNewConversation(true)}
               >
                 <Plus className="w-[20px] h-[20px]" strokeWidth={2.5} />
@@ -210,7 +210,7 @@ const ChatsPage = () => {
               placeholder={t("searchConversations")}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10 h-[38px] rounded-xl bg-muted/40 border-0 text-[15px] placeholder:text-muted-foreground/50 focus-visible:ring-1 focus-visible:ring-primary/20"
+              className="h-11 rounded-[16px] border border-white/25 bg-card/55 pl-10 text-[15px] shadow-sm backdrop-blur-xl placeholder:text-muted-foreground/50 focus-visible:ring-2 focus-visible:ring-primary/20"
             />
           </div>
         </div>
@@ -245,7 +245,7 @@ const ChatsPage = () => {
             </Button>
           </div>
         ) : (
-          <div>
+          <div className="ios-appear-stagger divide-y divide-border/10">
             {filteredConversations.map((conv, index) => (
               <ChatListItem
                 key={conv.id}
@@ -269,7 +269,7 @@ const ChatsPage = () => {
         animate={{ scale: 1 }}
         transition={{ delay: 0.3, type: "spring", stiffness: 400, damping: 25 }}
         onClick={() => setShowNewConversation(true)}
-        className="fixed bottom-24 right-5 w-[56px] h-[56px] bg-primary rounded-full shadow-lg shadow-primary/25 flex items-center justify-center z-40 active:scale-90 transition-transform"
+        className="fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom))] right-5 z-40 flex h-[58px] w-[58px] items-center justify-center rounded-[20px] bg-gradient-primary shadow-[0_12px_28px_hsl(var(--primary)/0.3)] transition-transform active:scale-90"
       >
         <MessageCircle className="w-6 h-6 text-primary-foreground" />
       </motion.button>

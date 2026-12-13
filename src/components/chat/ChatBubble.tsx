@@ -82,7 +82,7 @@ const ChatBubble = ({
   if (isDeleted) {
     return (
       <div className={`mb-1 flex ${isOwn ? "justify-end" : "justify-start"}`}>
-        <div className="max-w-[78%] rounded-2xl border border-border/45 bg-muted/35 px-3.5 py-2 text-[12px] italic text-muted-foreground">
+        <div className="max-w-[78%] rounded-[18px] border border-border/45 bg-muted/35 px-3.5 py-2 text-[12px] italic text-muted-foreground shadow-sm">
           Mensaje eliminado
         </div>
       </div>
@@ -90,8 +90,8 @@ const ChatBubble = ({
   }
 
   const bubbleTone = isOwn
-    ? "bg-gradient-to-br from-primary to-[hsl(var(--primary)/0.82)] text-primary-foreground shadow-[0_8px_20px_hsl(var(--primary)/0.17)] rounded-br-md"
-    : "border border-border/40 bg-card/90 text-foreground shadow-[0_6px_18px_hsl(var(--foreground)/0.045)] rounded-bl-md";
+    ? "bg-gradient-to-br from-primary via-primary to-[hsl(var(--primary)/0.78)] text-primary-foreground shadow-[0_9px_24px_hsl(var(--primary)/0.2)] rounded-br-[8px]"
+    : "border border-border/45 bg-card/82 text-foreground shadow-[0_7px_22px_hsl(var(--foreground)/0.06)] rounded-bl-[8px] backdrop-blur-xl";
 
   return (
     <motion.article
@@ -108,7 +108,7 @@ const ChatBubble = ({
         <button
           type="button"
           onClick={onAvatarClick}
-          className="mb-0.5 h-7 w-7 shrink-0 overflow-hidden rounded-[10px] bg-gradient-hero text-[11px] font-bold text-primary-foreground transition-transform active:scale-95"
+          className="mb-0.5 h-7 w-7 shrink-0 overflow-hidden rounded-[11px] bg-gradient-hero text-[11px] font-bold text-primary-foreground shadow-sm transition-transform active:scale-90"
           aria-label={`Ver perfil de ${senderName || (isOwn ? "ti" : "usuario")}`}
         >
           <ChatAvatar
@@ -121,7 +121,7 @@ const ChatBubble = ({
 
         <div
           onClick={handleClick}
-          className={`relative max-w-[80%] select-none rounded-[22px] transition-transform active:scale-[0.985] ${isMedia && !content ? "p-[3px]" : "px-[14px] py-[9px]"} ${bubbleTone}`}
+          className={`relative max-w-[82%] select-none rounded-[22px] transition-transform active:scale-[0.985] ${isMedia && !content ? "p-[3px]" : "px-[14px] py-[9px]"} ${bubbleTone}`}
         >
           {showSender && senderName && !isOwn && (
             <p className={`mb-1.5 text-[11px] font-bold leading-none ${senderNameColorClass || "text-primary"}`}>{senderName}</p>
@@ -141,7 +141,7 @@ const ChatBubble = ({
           )}
 
           {mediaUrl && mediaType === "image" && (
-            <div className="mb-1.5 overflow-hidden rounded-[18px] bg-black/10">
+            <div className="mb-1.5 overflow-hidden rounded-[18px] bg-black/10 ring-1 ring-black/5">
               <img
                 src={mediaUrl}
                 alt="Imagen compartida"
@@ -153,7 +153,7 @@ const ChatBubble = ({
           )}
 
           {mediaUrl && mediaType === "video" && (
-            <div className="mb-1.5 overflow-hidden rounded-[18px] bg-black/10">
+            <div className="mb-1.5 overflow-hidden rounded-[18px] bg-black/10 ring-1 ring-black/5">
               <video src={mediaUrl} controls className="max-h-[300px] max-w-full rounded-[18px]" preload="metadata" />
             </div>
           )}
@@ -171,7 +171,7 @@ const ChatBubble = ({
           )}
 
           {content && (
-            <p className={`whitespace-pre-wrap break-words text-[14px] leading-[1.45] ${isMedia ? "px-1 pb-0.5 pt-1" : ""}`} style={{ fontFamily: "'DM Sans', sans-serif" }}>
+            <p className={`whitespace-pre-wrap break-words text-[14px] leading-[1.5] ${isMedia ? "px-1 pb-0.5 pt-1" : ""}`} style={{ fontFamily: "'DM Sans', sans-serif" }}>
               {content}
             </p>
           )}

@@ -1350,3 +1350,65 @@ input, textarea, [contenteditable="true"], .allow-select {
   .christmas-sleigh-name, .christmas-sleigh-name::after { animation: none !important; }
   .christmas-sleigh-name::after { left: 50%; transform: translateX(-50%); opacity: 1; }
 }
+
+
+/* ═══════ Lettora Chat UI — iOS surface system ═══════ */
+.chat-list-shell,
+.chat-shell {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "DM Sans", sans-serif;
+}
+
+.chat-list-shell {
+  background:
+    radial-gradient(80% 34% at 50% 0%, hsl(var(--primary) / 0.08), transparent 72%),
+    hsl(var(--background));
+}
+
+.chat-header,
+.chat-composer {
+  -webkit-backdrop-filter: blur(34px) saturate(1.65);
+  backdrop-filter: blur(34px) saturate(1.65);
+}
+
+.chat-message-scroller {
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: hsl(var(--primary) / 0.26) transparent;
+}
+
+.chat-message-scroller::-webkit-scrollbar { width: 4px; }
+.chat-message-scroller::-webkit-scrollbar-track { background: transparent; }
+.chat-message-scroller::-webkit-scrollbar-thumb {
+  background: hsl(var(--primary) / 0.26);
+  border-radius: 999px;
+}
+
+.chat-composer {
+  padding-bottom: max(0.65rem, env(safe-area-inset-bottom));
+}
+
+.chat-composer-row > button,
+.chat-composer-row textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .chat-header,
+  .chat-composer,
+  .chat-composer-row,
+  .chat-list-shell .ios-header {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: hsl(var(--background) / 0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-shell *,
+  .chat-list-shell * {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.001ms !important;
+  }
+}

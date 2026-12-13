@@ -115,7 +115,7 @@ const MessageActionsSheet = ({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-[2px]"
+        className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-2 backdrop-blur-md sm:items-center"
         onClick={onClose}
       >
         <motion.section
@@ -124,7 +124,7 @@ const MessageActionsSheet = ({
           exit={{ y: 44, opacity: 0, scale: 0.985 }}
           transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
           onClick={event => event.stopPropagation()}
-          className="w-full max-w-md overflow-hidden rounded-t-[30px] border border-border/45 bg-card/95 pb-safe shadow-2xl backdrop-blur-2xl"
+          className="w-full max-w-md overflow-hidden rounded-[30px] border border-white/25 bg-card/88 pb-safe shadow-[0_24px_80px_hsl(var(--foreground)/0.25)] backdrop-blur-3xl"
           aria-label="Acciones del mensaje"
         >
           <div className="flex justify-center pb-1 pt-3"><div className="h-1 w-10 rounded-full bg-muted-foreground/25" /></div>
