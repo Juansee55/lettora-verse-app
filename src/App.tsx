@@ -29,6 +29,7 @@ import { useSessionTracker } from "@/hooks/useSessionTracker";
 import { useSectionAnalytics } from "@/hooks/useSectionAnalytics";
 import OfflineOverlay from "@/components/pwa/OfflineOverlay";
 import OnboardingManager from "@/components/onboarding/OnboardingManager";
+import ChristmasDecorations from "@/components/ChristmasDecorations";
 
 const Onboarding = lazy(() => import("./pages/Onboarding"));
 const Auth = lazy(() => import("./pages/Auth"));
@@ -171,6 +172,7 @@ const AppContent = () => {
 
   return (
     <>
+      <ChristmasDecorations />
       <OfflineOverlay isOffline={isOffline} />
       <OnboardingManager userId={user?.id ?? null} />
       <ErrorBoundary>
